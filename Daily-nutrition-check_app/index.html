@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Nutrition Log</title>
+  <meta name="description" content="Log what you eat, see calories, protein, fiber, calcium and vitamins add up over the day. Private, free, no accounts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#C98A1F">
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="header">
+      <div class="eyebrow"><span class="eyebrow-pill">private · free · no account</span></div>
+      <h1 class="title">Daily Nutrition Log</h1>
+      <div class="header-right">
+        <span id="todayDate" class="today-date"></span>
+        <button id="settingsBtn" class="ghost-btn" title="Settings">⚙ Settings</button>
+      </div>
+    </header>
+
+    <!-- SETTINGS DRAWER -->
+    <div id="settingsOverlay" class="settings-overlay"></div>
+    <aside id="settingsPanel" class="settings-drawer">
+      <div class="settings-drawer-header">
+        <h2>Settings</h2>
+        <button id="closeSettingsBtn" class="ghost-btn" aria-label="Close settings">✕</button>
+      </div>
+
+      <label class="field">Appearance</label>
+      <div class="row-actions">
+        <button id="themeLightBtn" class="btn secondary theme-btn">☀ Light</button>
+        <button id="themeDarkBtn" class="btn secondary theme-btn">☾ Dark</button>
+      </div>
+
+      <p class="muted small">
+        Your log, custom foods, and this key are stored only <strong>on this device, in this specific browser</strong> —
+        not tied to any account. That means: if you and someone else both open this site on your own
+        separate phones/computers, you each only ever see your own data. But if you two share the
+        <em>same</em> browser on the <em>same</em> device (e.g. one shared family computer, same browser
+        profile), you'd be looking at the same log — there's no login to keep it apart. For a shared
+        device, use separate browser profiles, or just don't log sensitive info there.
+      </p>
+
+      <details class="usda-help">
+        <summary>How to set up a free USDA search key (2 minutes)</summary>
+        <ol class="usda-steps">
+          <li>Go to <strong>api.data.gov/signup</strong> in a new tab.</li>
+          <li>Enter your name and email — no company or phone number needed.</li>
+          <li>Click <strong>Signup</strong>. Check your email — the key arrives within a minute or two.</li>
+          <li>Copy that key (a long string of letters/numbers).</li>
+          <li>Paste it into the box below and click <strong>Save key</strong>.</li>
+          <li>Done — the <strong>Search USDA too</strong> button next to the search bar will now work.</li>
+        </ol>
+        <p class="muted small">Skipping this is completely fine — the built-in list of ~95 foods works without any key.</p>
+      </details>
+
+      <label class="field">
+        <span>USDA FoodData Central API key (optional, free)</span>
+        <input type="text" id="apiKeyInput" placeholder="paste your free key from api.data.gov/signup">
+      </label>
+      <div class="row-actions">
+        <button id="saveKeyBtn" class="btn">Save key</button>
+        <button id="clearDataBtn" class="btn danger">Clear all my data</button>
+      </div>
+      <label class="field">
+        <span>Your own daily goals (optional — this is <em>your</em> number, not a recommendation from us)</span>
+      </label>
+      <div class="goal-grid">
+        <label>Calories (kcal)<input type="number" min="0" id="goalCal"></label>
+        <label>Protein (g)<input type="number" min="0" id="goalProtein"></label>
+        <label>Fiber (g)<input type="number" min="0" id="goalFiber"></label>
+      </div>
+      <button id="saveGoalsBtn" class="btn">Save goals</button>
+    </aside>
+
+    <!-- SEARCH / ADD -->
+    <section class="panel search-panel">
+      <div class="search-row">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search a food… e.g. dosa, carrot, egg, rice" autocomplete="off">
+        <button id="usdaSearchBtn" class="btn secondary" title="Also search the USDA database">Search USDA too</button>
+      </div>
+      <div id="searchResults" class="search-results hidden"></div>
+
+      <div id="addFoodForm" class="add-food-form hidden">
+        <div class="selected-food">
+          <strong id="selectedFoodName"></strong>
+          <span id="selectedFoodSource" class="tag"></span>
+        </div>
+        <div class="qty-row">
+          <label>Unit
+            <select id="unitSelect"></select>
+          </label>
+          <div id="gramsInputWrap">
+            <label>Quantity (g)
+              <input type="number" id="qtyInput" min="1" value="100">
+            </label>
+            <div class="qty-shortcuts">
+              <button data-g="50" class="chip">50g</button>
+              <button data-g="100" class="chip">100g</button>
+              <button data-g="150" class="chip">150g</button>
+              <button data-g="200" class="chip">200g</button>
+            </div>
+          </div>
+          <div id="countInputWrap" class="hidden">
+            <label>How many
+              <input type="number" id="countInput" min="0.5" step="0.5" value="1">
+            </label>
+            <span class="muted small" id="countPreview"></span>
+          </div>
+          <button id="addEntryBtn" class="btn">Add to today</button>
+          <button id="cancelAddBtn" class="ghost-btn">Cancel</button>
+        </div>
+      </div>
+
+      <details class="custom-food-toggle">
+        <summary>Can't find it? Add your own food</summary>
+        <div class="custom-food-form">
+          <label>Name <input type="text" id="cfName"></label>
+          <div class="cf-grid">
+            <label>Calories (kcal) <input type="number" id="cfCal" min="0"></label>
+            <label>Protein (g) <input type="number" id="cfProtein" min="0"></label>
+            <label>Carbs (g) <input type="number" id="cfCarbs" min="0"></label>
+            <label>Fat (g) <input type="number" id="cfFat" min="0"></label>
+            <label>Fiber (g) <input type="number" id="cfFiber" min="0"></label>
+          </div>
+          <p class="muted small">Values should be per 100g.</p>
+          <label>Optional: a serving name (e.g. "1 piece") <input type="text" id="cfServingLabel" placeholder="e.g. 1 piece"></label>
+          <label>Grams for that serving <input type="number" id="cfServingGrams" min="0"></label>
+          <button id="saveCustomFoodBtn" class="btn">Save custom food</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- TODAY'S LOG -->
+    <section class="panel">
+      <h2>Today's log</h2>
+      <div id="logList" class="log-list">
+        <p class="muted small" id="emptyLogMsg">Nothing logged yet today — search above to add your first item.</p>
+      </div>
+    </section>
+
+    <!-- TOTALS / PLATE -->
+    <section class="panel totals-panel">
+      <h2>Today's totals</h2>
+      <div class="accuracy-banner">
+        Values shown are <strong>approximate</strong>, based on typical published nutrition reference figures
+        (in the style of USDA FoodData Central) for standard preparations. Actual nutrition varies by recipe,
+        brand, and exact portion — treat these as estimates for personal tracking, not lab measurements.
+      </div>
+      <div class="totals-grid">
+        <div class="plate-ring-wrap">
+          <svg viewBox="0 0 200 200" class="plate-ring">
+            <circle cx="100" cy="100" r="86" class="ring-bg"></circle>
+            <circle cx="100" cy="100" r="86" class="ring-fg" id="calRing"></circle>
+            <text x="100" y="95" class="ring-num" id="calNumber">0</text>
+            <text x="100" y="118" class="ring-label">kcal today</text>
+          </svg>
+        </div>
+        <div class="bars" id="macroBars"></div>
+      </div>
+      <p class="muted small">
+        Any goal line shown is a number <em>you</em> entered in Settings —
+        this app does not calculate or suggest a recommended daily amount.
+      </p>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="panel">
+      <h2>History</h2>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <footer class="footer">
+      <span>Values are approximate estimates for personal tracking — not medical or dietary advice.</span>
+    </footer>
+  </div>
+
+  <script src="data/foods.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {
+          // Fails harmlessly on file:// (double-clicked locally) — only works once actually hosted.
+        });
+      });
+    }
+  </script>
+</body>
+</html>
